@@ -1,0 +1,501 @@
+================================================================================
+                    TICKETA - EVENT BOOKING PLATFORM
+                    Complete Fix Documentation
+================================================================================
+
+Project: MERN Stack Event Booking Application
+Date: April 27, 2026
+Stack: MongoDB, Express.js, React (Vite), Node.js
+By: Sanjib Bayen
+
+================================================================================
+TABLE OF CONTENTS
+================================================================================
+
+1. BACKEND FIXES
+   1.1 Database Connection
+   1.2 Server Configuration
+   1.3 Authentication System
+   1.4 Event Management
+   1.5 Booking System
+   1.6 Email System
+   1.7 Models & Schemas
+
+2. FRONTEND FIXES
+   2.1 API Integration
+   2.2 Authentication Flow
+   2.3 Component Architecture
+   2.4 Routing & Navigation
+   2.5 UI/UX Improvements
+   2.6 Performance Optimizations
+   2.7 Accessibility
+
+3. BUG FIXES
+   3.1 Critical Bugs
+   3.2 Minor Bugs
+   3.3 Edge Cases
+
+4. CODE QUALITY IMPROVEMENTS
+   4.1 Documentation
+   4.2 Code Organization
+   4.3 Error Handling
+   4.4 Performance
+
+================================================================================
+1. BACKEND FIXES
+================================================================================
+
+1.1 DATABASE CONNECTION
+───────────────────────────────────────────────────────────────────────────────
+[FIXED] MongoDB SRV DNS Resolution Error
+  - Issue: "querySrv ECONNREFUSED _mongodb._tcp.cluster0.skfm1h1.mongodb.net"
+  - Cause: DNS could not resolve MongoDB Atlas SRV records
+  - Solution: Switched from SRV connection string (mongodb+srv://) to standard
+    connection string (mongodb://) with explicit shard addresses
+  - File: .env (MONGODB_URL)
+
+[FIXED] Mongoose Deprecated Options
+  - Issue: "options usenewurlparser, useunifiedtopology are not supported"
+  - Cause: Using Mongoose 7+ which removed these options
+  - Solution: Removed deprecated options from mongoose.connect()
+  - File: index.js
+
+[ADDED] Connection Retry Logic
+  - Automatic retry every 5 seconds on connection failure
+  - Proper error logging with actionable tips
+  - Graceful shutdown on SIGINT
+
+[ADDED] Database Connection Events
+  - connected, error, disconnected event handlers
+  - Health check endpoint at GET /
+
+1.2 SERVER CONFIGURATION
+───────────────────────────────────────────────────────────────────────────────
+[FIXED] CORS Configuration
+  - Issue: "Response to preflight request doesn't pass access control check"
+  - Cause: Frontend origin (localhost:5173) not in allowed origins
+  - Solution: Set origin: true for development, proper methods and headers
+  - File: index.js
+
+[FIXED] Express Wildcard Route Error
+  - Issue: "Missing parameter name at index 1: *"
+  - Cause: app.options('*', cors()) incompatible with newer path-to-regexp
+  - Solution: Removed explicit options handler, CORS middleware handles it
+
+[ADDED] Request Logging Middleware
+  - Logs timestamp, method, and URL for every request
+
+[ADDED] Global Error Handler
+  - Catches unhandled errors
+  - Returns proper JSON response with error details in development
+
+1.3 AUTHENTICATION SYSTEM
+───────────────────────────────────────────────────────────────────────────────
+[FIXED] Auth Middleware Token Decoding
+  - Issue: decoded.id vs decoded.userId mismatch
+  - Cause: JWT payload uses { id, role } but middleware looked for decoded.userId
+  - Solution: Updated to use decoded.id consistently
+  - File: middleware/auth.js
+
+[FIXED] User Model Consistency
+  - Standardized field names across models
+  - Added proper validation messages
+  - Added timestamps to all schemas
+
+[IMPROVED] JWT Token Generation
+  - Consistent 10-day expiration
+  - Proper role-based token payload
+
+1.4 EVENT MANAGEMENT
+───────────────────────────────────────────────────────────────────────────────
+[FIXED] Duplicate Controller Files
+  - Issue: Both eventController.js and eventControllers.js existed
+  - Solution: Consolidated to single eventControllers.js
+  - Deleted: controllers/eventController.js
+
+[FIXED] Route Import Errors
+  - Issue: Routes imported from wrong controller file
+  - Solution: Updated imports to use eventControllers.js consistently
+
+[FIXED] Event Model Field Requirements
+  - Made non-essential fields optional with defaults
+  - Only title, date, location, ticketPrice are required
+  - Added default values for time, category, seats, imageUrl
+
+[FIXED] Create Event Validation
+  - Issue: "Please provide title, date, location, and ticketPrice" error
+  - Cause: Frontend sent 'price' instead of 'ticketPrice'
+  - Solution: Updated controller to accept multiple field name variations
+
+1.5 BOOKING SYSTEM
+───────────────────────────────────────────────────────────────────────────────
+[FIXED] Booking Model Field Names
+  - Issue: Controller used 'user' but model had 'userId'
+  - Solution: Aligned all references to use userId and eventId consistently
+  - File: controllers/bookingController.js, models/Booking.js
+
+[FIXED] Create Booking Route
+  - Issue: 404 on POST /api/bookings
+  - Cause: Missing createBooking function in routes
+  - Solution: Added createBooking function and route
+
+[FIXED] Get Bookings Route
+  - Issue: 404 on /api/bookings/my-bookings
+  - Cause: Route defined as /my but frontend called /my-bookings
+  - Solution: Added both route paths
+
+[FIXED] Seat Restoration on Cancellation
+  - Issue: Available seats not returning to original count
+  - Cause: Only restoring 1 seat instead of actual booked seats
+  - Solution: Uses booking.seats field for accurate restoration
+  - Added check to prevent exceeding totalSeats
+
+[ADDED] Booking Response Population
+  - Populates userId (name, email) and eventId (title, date, location, etc.)
+
+1.6 EMAIL SYSTEM
+───────────────────────────────────────────────────────────────────────────────
+[FIXED] Cancellation Email Not Sending
+  - Issue: Confirmation emails worked but cancellation emails didn't
+  - Cause: Wrong parameters passed, population timing issue
+  - Solution: Populate booking before sending email, proper error handling
+
+[ENHANCED] Email Templates
+  - Professional HTML email templates with brand styling
+  - Gradient headers, event detail cards, OTP display
+  - Booking confirmation: Shows date, time, location, seats
+  - OTP email: Clear code display with expiry notice
+  - Cancellation email: Refund information included
+
+[ADDED] Email Sending Verification
+  - Transporter verification on startup
+  - Return boolean from all email functions
+  - Detailed console logging for debugging
+
+1.7 MODELS & SCHEMAS
+───────────────────────────────────────────────────────────────────────────────
+[FIXED] Booking Schema
+  - Added 'seats' field (was missing, defaulting to 1)
+  - Added 'refunded' to paymentStatus enum
+  - Consistent field naming (userId, eventId)
+
+[FIXED] Event Schema
+  - Made createdBy optional for public event creation
+  - Added proper min/max validators
+  - Added timestamps
+
+[FIXED] User Schema
+  - Added isVerified field for OTP flow
+  - Proper role enum (user/admin)
+
+================================================================================
+2. FRONTEND FIXES
+================================================================================
+
+2.1 API INTEGRATION
+───────────────────────────────────────────────────────────────────────────────
+[FIXED] Axios Instance Configuration
+  - Added request timeout (15 seconds)
+  - Added response interceptor for global error handling
+  - Auto-redirect on 401 (session expiry)
+  - Development-only request/response logging
+  - File: utils/api.js (formerly utils/axios.js)
+
+[FIXED] API Response Parsing
+  - Issue: Components expected different response structures
+  - Solution: Added parseEventResponse helper handling multiple formats
+  - Applied to: BrowseEvents, Home, EventDetail, AdminDashboard
+
+2.2 AUTHENTICATION FLOW
+───────────────────────────────────────────────────────────────────────────────
+[FIXED] Auth Context User State
+  - Issue: Components used 'user' but context exported 'currentUser'
+  - Solution: Context now exports both 'user' and 'currentUser'
+  - File: context/AuthContext.js
+
+[FIXED] Session Persistence
+  - Issue: User logged out on page refresh
+  - Cause: useEffect not restoring user from localStorage on mount
+  - Solution: Added checkAuth in useEffect to restore session
+
+[FIXED] OTP Verification Flow
+  - Added pre-filled email from login redirect
+  - Auto-focus first OTP input on mount
+  - Support for paste (full OTP code)
+  - Arrow key navigation between inputs
+
+[FIXED] Login Error Handling
+  - Added OTP requirement detection
+  - Proper error message display
+  - Redirect to OTP verification when needed
+
+2.3 COMPONENT ARCHITECTURE
+───────────────────────────────────────────────────────────────────────────────
+[FIXED] Navbar Overlapping Content
+  - Issue: Fixed navbar hiding page content
+  - Solution: Added dynamic spacer div matching navbar height
+  - Responsive to scroll state (transparent vs solid navbar)
+
+[FIXED] EventCard Data Access
+  - Issue: Used event.image instead of event.imageUrl
+  - Solution: Added fallback chain (imageUrl || image)
+  - Added null safety for all fields
+
+[FIXED] Booking Card Event Navigation
+  - Issue: Clicking "View Event" from dashboard went to wrong URL
+  - Solution: Extract eventId properly from populated booking.eventId
+
+[FIXED] Admin Dashboard Data Display
+  - Issue: Used booking.user.name instead of booking.userId.name
+  - Solution: Updated to match backend population field names
+
+[FIXED] Remove All Demo/Fallback Data
+  - Issue: Pages showed hardcoded demo events
+  - Solution: All pages now show only real API data
+  - Added proper empty states with user guidance
+  - Added error states with retry functionality
+
+2.4 ROUTING & NAVIGATION
+───────────────────────────────────────────────────────────────────────────────
+[FIXED] Route Order in App.jsx
+  - Issue: /events/:id matched before /events, causing 404
+  - Solution: Moved /events route BEFORE /events/:id
+
+[FIXED] Navigation Links
+  - Events link: Changed from "/" to "/events"
+  - Experience link: Changed from "/userexperience" to "/experiences"
+  - File: Navbar.jsx
+
+[ADDED] Protected Route Auth Loader
+  - Styled loading spinner while checking auth
+  - Separate AdminRoute with role verification
+
+2.5 UI/UX IMPROVEMENTS
+───────────────────────────────────────────────────────────────────────────────
+[ENHANCED] Custom Cursor
+  - GPU-accelerated with translate3d
+  - Hover state expansion on interactive elements
+  - Click feedback animation
+  - Hidden on touch devices
+  - File: components/Cursor.js
+
+[ENHANCED] Loading States
+  - Added skeleton loaders matching card layouts
+  - Consistent loading spinners across pages
+  - Animated transitions between states
+
+[ENHANCED] Empty States
+  - Informative messages with action buttons
+  - Different messages for "no data" vs "no search results"
+  - Clear filter button when search yields no results
+
+[ENHANCED] Error States
+  - Dedicated error UI components
+  - Retry buttons for recoverable errors
+  - Error details in development mode
+
+[ENHANCED] OTP Input
+  - Auto-focus and auto-advance
+  - Backspace to go back
+  - Arrow key navigation
+  - Paste support for full codes
+  - Visual feedback on focus
+
+[ENHANCED] Floating Labels (Login Page)
+  - Labels animate upward on focus
+  - Active state styling
+
+2.6 PERFORMANCE OPTIMIZATIONS
+───────────────────────────────────────────────────────────────────────────────
+[OPTIMIZED] React Hooks
+  - useCallback for all event handlers
+  - useMemo for derived/computed values
+  - Proper dependency arrays
+
+[OPTIMIZED] API Calls
+  - Parallel fetching with Promise.all where applicable
+  - Request timeout to prevent hanging
+
+[OPTIMIZED] Animations
+  - viewport: { once: true } for scroll-triggered animations
+  - GPU-accelerated transforms
+  - Passive scroll listeners
+
+2.7 ACCESSIBILITY
+───────────────────────────────────────────────────────────────────────────────
+[ADDED] ARIA Labels
+  - aria-label on interactive elements
+  - role attributes (navigation, dialog, alert, progressbar)
+  - aria-expanded on toggle buttons
+  - aria-selected on tabs
+
+[ADDED] Screen Reader Support
+  - sr-only text where needed
+  - aria-hidden on decorative elements
+  - role="status" on loading indicators
+
+[ADDED] Keyboard Navigation
+  - Arrow key support in OTP inputs
+  - Proper focus management
+  - Tab navigation for all interactive elements
+
+================================================================================
+3. BUG FIXES
+================================================================================
+
+3.1 CRITICAL BUGS
+───────────────────────────────────────────────────────────────────────────────
+[CRITICAL] MongoDB Connection Failure
+  Status: ✅ FIXED
+  Impact: Entire application non-functional
+  Solution: Standard connection string + IP whitelist
+
+[CRITICAL] User Session Not Persisting
+  Status: ✅ FIXED
+  Impact: Users logged out on refresh
+  Solution: localStorage restoration in AuthContext
+
+[CRITICAL] Bookings 404 Error
+  Status: ✅ FIXED
+  Impact: Cannot create or view bookings
+  Solution: Fixed route definitions and controller function names
+
+[CRITICAL] Event Detail 500 Error
+  Status: ✅ FIXED
+  Impact: Cannot view event details
+  Solution: Fixed route order, validated event ID before fetch
+
+3.2 MINOR BUGS
+───────────────────────────────────────────────────────────────────────────────
+[BUG] Seat count not restoring on cancellation
+  Status: ✅ FIXED
+
+[BUG] Cancellation email not sending
+  Status: ✅ FIXED
+
+[BUG] OTP auto-focus not working
+  Status: ✅ FIXED
+
+[BUG] Navbar overlapping page content
+  Status: ✅ FIXED
+
+[BUG] Event card showing undefined ID
+  Status: ✅ FIXED
+
+[BUG] Booking "View Event" navigating to wrong URL
+  Status: ✅ FIXED
+
+[BUG] Admin dashboard showing wrong user/event data
+  Status: ✅ FIXED
+
+3.3 EDGE CASES
+───────────────────────────────────────────────────────────────────────────────
+[HANDLED] Empty API responses
+[HANDLED] Missing event images
+[HANDLED] Free events (price = 0)
+[HANDLED] Sold out events
+[HANDLED] Past/expired events
+[HANDLED] Invalid event IDs in URL
+[HANDLED] Network errors during API calls
+[HANDLED] Token expiry mid-session
+[HANDLED] Multiple rapid booking clicks
+[HANDLED] Cancel already cancelled booking
+
+================================================================================
+4. CODE QUALITY IMPROVEMENTS
+================================================================================
+
+4.1 DOCUMENTATION
+───────────────────────────────────────────────────────────────────────────────
+[ADDED] JSDoc comments on all components and functions
+[ADDED] Section dividers with clear labels
+[ADDED] Inline comments explaining complex logic
+[ADDED] Parameter and return type documentation
+[ADDED] Usage examples for custom hooks
+
+4.2 CODE ORGANIZATION
+───────────────────────────────────────────────────────────────────────────────
+[REFACTORED] Extracted constants to top of files
+[REFACTORED] Separated sub-components from main components
+[REFACTORED] Extracted helper functions
+[REFACTORED] Consistent file naming conventions
+[REFACTORED] Removed duplicate code and files
+
+4.3 ERROR HANDLING
+───────────────────────────────────────────────────────────────────────────────
+[ADDED] Try-catch blocks on all async operations
+[ADDED] User-friendly error messages via toast
+[ADDED] Console error logging with emoji identifiers
+[ADDED] Fallback values for all potentially undefined data
+[ADDED] Retry mechanisms for failed operations
+
+4.4 PERFORMANCE
+───────────────────────────────────────────────────────────────────────────────
+[OPTIMIZED] Lazy loading for all page components
+[OPTIMIZED] Image lazy loading with loading="lazy"
+[OPTIMIZED] Memoized expensive computations
+[OPTIMIZED] Debounced search inputs
+[OPTIMIZED] Cancelled animation frames on unmount
+
+================================================================================
+FILES MODIFIED
+================================================================================
+
+BACKEND:
+  ├── index.js                    (Server configuration, CORS, MongoDB connection)
+  ├── .env                        (Environment variables, connection strings)
+  ├── models/
+  │   ├── User.js                 (User schema)
+  │   ├── Event.js                (Event schema)
+  │   ├── Booking.js              (Booking schema)
+  │   └── OTP.js                  (OTP schema)
+  ├── controllers/
+  │   ├── authController.js       (Register, login, OTP verification)
+  │   ├── eventControllers.js     (CRUD events with filters)
+  │   └── bookingController.js    (Create, cancel, confirm bookings)
+  ├── routes/
+  │   ├── auth.js                 (Auth routes)
+  │   ├── events.js               (Event routes)
+  │   └── booking.js              (Booking routes)
+  ├── middleware/
+  │   └── auth.js                 (JWT protection, admin check)
+  └── utils/
+      └── email.js                (Email templates and sending)
+
+FRONTEND:
+  ├── src/
+  │   ├── App.jsx                 (Routes, layout)
+  │   ├── main.jsx                (Entry point)
+  │   ├── index.css               (Global styles)
+  │   ├── utils/
+  │   │   └── api.js              (Axios instance, interceptors)
+  │   ├── context/
+  │   │   └── AuthContext.jsx     (Auth state, login, register, logout)
+  │   ├── hooks/
+  │   │   └── useAnimations.js    (Lenis, parallax, text reveal)
+  │   ├── components/
+  │   │   ├── Navbar.jsx          (Navigation with mobile menu)
+  │   │   ├── Cursor.jsx          (Custom cursor)
+  │   │   ├── EventCard.jsx       (Event card with 3D hover)
+  │   │   ├── Footer.jsx          (Site footer)
+  │   │   ├── PageTransition.jsx  (Page transition wrapper)
+  │   │   └── ProtectedRoute.jsx  (Auth guards)
+  │   └── pages/
+  │       ├── Home.jsx            (Landing page)
+  │       ├── BrowseEvents.jsx    (Events listing)
+  │       ├── EventDetail.jsx     (Single event with booking)
+  │       ├── Login.jsx           (Login form)
+  │       ├── Register.jsx        (Registration with OTP)
+  │       ├── UserDashboard.jsx   (User bookings)
+  │       └── AdminDashboard.jsx  (Admin event/booking management)
+
+================================================================================
+DELETED FILES
+================================================================================
+
+  ├── controllers/eventController.js   (Duplicate - kept eventControllers.js)
+  
+
+================================================================================
+                    END OF DOCUMENTATION
+================================================================================
