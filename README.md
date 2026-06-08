@@ -243,7 +243,7 @@ http://localhost:5000
 
 **Uttam Maji**
 
- MERN Stack Developer | DevOps Enthusiast
+ MERN Stack Developer | AWS & DevOps Enthusiast
 
 GitHub: https://github.com/uttammaji
 
